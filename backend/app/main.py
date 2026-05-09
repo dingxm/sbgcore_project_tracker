@@ -1,5 +1,6 @@
 import time
 
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import OperationalError
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,12 +35,31 @@ def health_check():
     return {"status": "ok"}
 
 
+def ensure_schema_updates():
+    inspector = inspect(engine)
+
+    if inspector.has_table("projects"):
+        project_columns = {column["name"] for column in inspector.get_columns("projects")}
+        if "status" not in project_columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE projects ADD COLUMN status VARCHAR(32) DEFAULT 'submitted'"
+                    )
+                )
+                connection.execute(
+                    text("UPDATE projects SET status = 'submitted' WHERE status IS NULL")
+                )
+
+
 @app.on_event("startup")
 def on_startup():
     for _ in range(15):
         try:
             Base.metadata.create_all(bind=engine)
+            ensure_schema_updates()
             return
         except OperationalError:
             time.sleep(2)
     Base.metadata.create_all(bind=engine)
+    ensure_schema_updates()

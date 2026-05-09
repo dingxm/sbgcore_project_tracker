@@ -13,7 +13,7 @@ class SampleBase(BaseModel):
 
 
 class SampleCreate(SampleBase):
-    project_id: int
+    pass
 
 
 class SampleUpdate(BaseModel):

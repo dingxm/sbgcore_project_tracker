@@ -1,5 +1,12 @@
 export type Role = "admin" | "PI" | "member";
 export type SampleStatus = "pending" | "processing" | "completed";
+export type ProjectStatus =
+  | "submitted"
+  | "qc"
+  | "library_prep"
+  | "sequencing"
+  | "analysis"
+  | "delivered";
 
 export type UserProfile = {
   id: number;
@@ -17,10 +24,22 @@ export type Sample = {
   created_at: string;
 };
 
+export type ProjectMember = {
+  id: number;
+  email: string;
+  role: Role;
+  lab_id: number | null;
+  lab_name: string | null;
+};
+
 export type Project = {
   id: number;
   name: string;
   lab_id: number;
+  status: ProjectStatus;
+  progress: number;
+  eta_days: number;
+  members: ProjectMember[];
 };
 
 export type ProjectDetail = Project & {
@@ -77,10 +96,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function login(email: string, password: string) {
-  return request<{ access_token: string; token_type: string }>("/auth/login", {
+  const body = new URLSearchParams();
+  body.set("username", email);
+  body.set("password", password);
+
+  const response = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
-    body: JSON.stringify({ email, password })
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: body.toString(),
+    cache: "no-store"
   });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ detail: "Request failed" }));
+    throw new Error(error.detail || "Request failed");
+  }
+
+  return response.json() as Promise<{ access_token: string; token_type: string }>;
 }
 
 export async function register(email: string, password: string, labName: string, role: Role) {
@@ -94,6 +128,10 @@ export async function getCurrentUser() {
   return request<UserProfile>("/auth/me");
 }
 
+export async function getLabUsers() {
+  return request<ProjectMember[]>("/auth/users");
+}
+
 export async function getProjects() {
   return request<Project[]>("/projects");
 }
@@ -102,27 +140,35 @@ export async function getProject(projectId: number) {
   return request<ProjectDetail>(`/projects/${projectId}`);
 }
 
-export async function createProject(name: string) {
+export async function createProject(
+  name: string,
+  status: ProjectStatus,
+  memberIds: number[]
+) {
   return request<Project>("/projects", {
     method: "POST",
-    body: JSON.stringify({ name })
+    body: JSON.stringify({ name, status, member_ids: memberIds })
   });
 }
 
 export async function createSample(projectId: number, name: string, status: SampleStatus) {
-  return request<Sample>("/samples", {
+  return request<Sample>(`/projects/${projectId}/samples`, {
     method: "POST",
-    body: JSON.stringify({ project_id: projectId, name, status })
+    body: JSON.stringify({ name, status })
   });
 }
 
-export async function updateSample(id: number, status: SampleStatus) {
-  return request<Sample>(`/samples/${id}`, {
+export async function getProjectSamples(projectId: number) {
+  return request<Sample[]>(`/projects/${projectId}/samples`);
+}
+
+export async function updateSample(projectId: number, sampleId: number, status: SampleStatus) {
+  return request<Sample>(`/projects/${projectId}/samples/${sampleId}`, {
     method: "PUT",
     body: JSON.stringify({ status })
   });
 }
 
-export async function deleteSample(id: number) {
-  return request<void>(`/samples/${id}`, { method: "DELETE" });
+export async function deleteSample(projectId: number, sampleId: number) {
+  return request<void>(`/projects/${projectId}/samples/${sampleId}`, { method: "DELETE" });
 }

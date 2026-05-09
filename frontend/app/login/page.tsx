@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, FormEvent } from "react";
+import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -42,22 +42,28 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={pageStyle}>
-      <section style={cardStyle}>
-        <div style={headerStyle}>
-          <p style={eyebrowStyle}>SC2 Core Tracking</p>
-          <h1 style={titleStyle}>{mode === "login" ? "Sign in" : "Join or create a lab"}</h1>
-          <p style={subtleStyle}>Register into a lab workspace with a simple role-based model.</p>
+    <main className="grid min-h-screen place-items-center px-4 py-10">
+      <section className="glass-panel w-full max-w-xl p-6 shadow-glow md:p-8">
+        <div className="mb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-biotech-300">
+            SC2 Core Tracking
+          </p>
+          <h1 className="mt-3 text-3xl font-semibold text-white md:text-4xl">
+            {mode === "login" ? "Enter the workflow console" : "Create your lab workspace"}
+          </h1>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300">
+            Research delivery, project workflow, and sample tracking in one biotech control layer.
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={formStyle}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <input
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="Email"
             required
-            style={inputStyle}
+            className="field"
           />
           <input
             type="password"
@@ -65,30 +71,30 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Password"
             required
-            style={inputStyle}
+            className="field"
           />
           {mode === "register" ? (
-            <>
+            <div className="grid gap-4 md:grid-cols-2">
               <input
                 value={labName}
                 onChange={(event) => setLabName(event.target.value)}
                 placeholder="Lab name"
                 required
-                style={inputStyle}
+                className="field"
               />
               <select
                 value={role}
                 onChange={(event) => setRole(event.target.value as Role)}
-                style={inputStyle}
+                className="field"
               >
                 <option value="member">member</option>
                 <option value="PI">PI</option>
                 <option value="admin">admin</option>
               </select>
-            </>
+            </div>
           ) : null}
-          {error ? <p style={errorStyle}>{error}</p> : null}
-          <button type="submit" style={buttonStyle} disabled={loading}>
+          {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+          <button type="submit" className="primary-button w-full" disabled={loading}>
             {loading ? "Please wait..." : mode === "login" ? "Login" : "Register"}
           </button>
         </form>
@@ -96,7 +102,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => setMode(mode === "login" ? "register" : "login")}
-          style={toggleStyle}
+          className="mt-5 text-sm font-medium text-biotech-300"
         >
           {mode === "login" ? "Need an account? Register" : "Already registered? Login"}
         </button>
@@ -104,81 +110,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
-const pageStyle: CSSProperties = {
-  minHeight: "100vh",
-  display: "grid",
-  placeItems: "center",
-  padding: 24
-};
-
-const cardStyle: CSSProperties = {
-  width: "100%",
-  maxWidth: 440,
-  background: "var(--panel)",
-  border: "1px solid var(--line)",
-  borderRadius: 24,
-  padding: 28,
-  boxShadow: "0 20px 60px rgba(15, 23, 42, 0.08)"
-};
-
-const headerStyle: CSSProperties = {
-  marginBottom: 22
-};
-
-const eyebrowStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  fontWeight: 700,
-  letterSpacing: 1.4,
-  textTransform: "uppercase",
-  color: "var(--accent)"
-};
-
-const titleStyle: CSSProperties = {
-  margin: "8px 0",
-  fontSize: 30
-};
-
-const subtleStyle: CSSProperties = {
-  margin: 0,
-  color: "var(--muted)"
-};
-
-const formStyle: CSSProperties = {
-  display: "grid",
-  gap: 12
-};
-
-const inputStyle: CSSProperties = {
-  width: "100%",
-  padding: "12px 14px",
-  borderRadius: 12,
-  border: "1px solid var(--line)",
-  background: "#fff"
-};
-
-const buttonStyle: CSSProperties = {
-  border: "none",
-  borderRadius: 12,
-  padding: "12px 14px",
-  background: "var(--accent)",
-  color: "#fff",
-  cursor: "pointer",
-  fontWeight: 700
-};
-
-const toggleStyle: CSSProperties = {
-  marginTop: 16,
-  border: "none",
-  background: "transparent",
-  color: "var(--accent-dark)",
-  cursor: "pointer",
-  padding: 0
-};
-
-const errorStyle: CSSProperties = {
-  margin: 0,
-  color: "#b42318",
-  fontSize: 14
-};

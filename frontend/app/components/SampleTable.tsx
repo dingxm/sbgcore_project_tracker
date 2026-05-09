@@ -1,146 +1,86 @@
 "use client";
 
-import type { CSSProperties } from "react";
-
 import type { Sample, SampleStatus } from "../../lib/api";
-
-const badgeStyles: Record<SampleStatus, CSSProperties> = {
-  pending: {
-    backgroundColor: "rgba(91, 100, 114, 0.14)",
-    color: "var(--pending)"
-  },
-  processing: {
-    backgroundColor: "rgba(154, 103, 0, 0.14)",
-    color: "var(--warning)"
-  },
-  completed: {
-    backgroundColor: "rgba(23, 114, 69, 0.14)",
-    color: "var(--success)"
-  }
-};
+import StatusBadge from "./StatusBadge";
 
 type Props = {
+  projectId: number;
   samples: Sample[];
   canManage: boolean;
-  onStatusChange?: (id: number, status: SampleStatus) => Promise<void>;
-  onDelete?: (id: number) => Promise<void>;
+  onStatusChange?: (projectId: number, sampleId: number, status: SampleStatus) => Promise<void>;
+  onDelete?: (projectId: number, sampleId: number) => Promise<void>;
 };
 
-export default function SampleTable({ samples, canManage, onStatusChange, onDelete }: Props) {
+export default function SampleTable({
+  projectId,
+  samples,
+  canManage,
+  onStatusChange,
+  onDelete
+}: Props) {
   if (samples.length === 0) {
-    return <div style={emptyStateStyle}>No samples yet for this project.</div>;
+    return (
+      <div className="glass-panel p-6 text-sm text-slate-300">
+        No samples have been added to this project yet.
+      </div>
+    );
   }
 
   return (
-    <div style={tableWrapStyle}>
-      <table style={tableStyle}>
-        <thead>
-          <tr>
-            <th style={headCellStyle}>Name</th>
-            <th style={headCellStyle}>Status</th>
-            <th style={headCellStyle}>Created</th>
-            {canManage ? <th style={headCellStyle}>Actions</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {samples.map((sample) => (
-            <tr key={sample.id}>
-              <td style={cellStyle}>{sample.name}</td>
-              <td style={cellStyle}>
-                <span style={{ ...badgeStyle, ...badgeStyles[sample.status] }}>
-                  {sample.status}
-                </span>
-              </td>
-              <td style={cellStyle}>{new Date(sample.created_at).toLocaleString()}</td>
-              {canManage ? (
-                <td style={cellStyle}>
-                  <div style={actionRowStyle}>
-                    <select
-                      defaultValue={sample.status}
-                      onChange={(event) =>
-                        onStatusChange?.(sample.id, event.target.value as SampleStatus)
-                      }
-                      style={selectStyle}
-                    >
-                      <option value="pending">pending</option>
-                      <option value="processing">processing</option>
-                      <option value="completed">completed</option>
-                    </select>
-                    <button type="button" onClick={() => onDelete?.(sample.id)} style={dangerButtonStyle}>
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              ) : null}
+    <div className="glass-panel overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-left text-sm">
+          <thead className="bg-white/5 text-slate-400">
+            <tr>
+              <th className="px-5 py-4 font-medium">Sample</th>
+              <th className="px-5 py-4 font-medium">Status</th>
+              <th className="px-5 py-4 font-medium">Created</th>
+              {canManage ? <th className="px-5 py-4 font-medium">Actions</th> : null}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {samples.map((sample) => (
+              <tr key={sample.id} className="border-t border-white/5">
+                <td className="px-5 py-4 text-white">{sample.name}</td>
+                <td className="px-5 py-4">
+                  <StatusBadge status={sample.status} />
+                </td>
+                <td className="px-5 py-4 text-slate-300">
+                  {new Date(sample.created_at).toLocaleString()}
+                </td>
+                {canManage ? (
+                  <td className="px-5 py-4">
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        defaultValue={sample.status}
+                        onChange={(event) =>
+                          onStatusChange?.(
+                            projectId,
+                            sample.id,
+                            event.target.value as SampleStatus
+                          )
+                        }
+                        className="field max-w-[170px] py-2"
+                      >
+                        <option value="pending">pending</option>
+                        <option value="processing">processing</option>
+                        <option value="completed">completed</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => onDelete?.(projectId, sample.id)}
+                        className="rounded-2xl border border-rose-400/20 bg-rose-400/10 px-4 py-2 text-sm font-medium text-rose-200"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
-
-const tableWrapStyle: CSSProperties = {
-  overflowX: "auto",
-  border: "1px solid var(--line)",
-  borderRadius: 18,
-  background: "var(--panel)"
-};
-
-const tableStyle: CSSProperties = {
-  width: "100%",
-  borderCollapse: "collapse"
-};
-
-const headCellStyle: CSSProperties = {
-  textAlign: "left",
-  fontSize: 13,
-  letterSpacing: 0.2,
-  color: "var(--muted)",
-  padding: "16px 18px",
-  borderBottom: "1px solid var(--line)"
-};
-
-const cellStyle: CSSProperties = {
-  padding: "16px 18px",
-  borderBottom: "1px solid #edf2f7"
-};
-
-const badgeStyle: CSSProperties = {
-  display: "inline-flex",
-  padding: "6px 10px",
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 700,
-  textTransform: "capitalize"
-};
-
-const actionRowStyle: CSSProperties = {
-  display: "flex",
-  gap: 8,
-  alignItems: "center"
-};
-
-const selectStyle: CSSProperties = {
-  padding: "8px 10px",
-  borderRadius: 10,
-  border: "1px solid var(--line)",
-  background: "#fff"
-};
-
-const dangerButtonStyle: CSSProperties = {
-  border: "none",
-  borderRadius: 10,
-  padding: "9px 12px",
-  background: "#fee2e2",
-  color: "#b42318",
-  cursor: "pointer"
-};
-
-const emptyStateStyle: CSSProperties = {
-  padding: 24,
-  borderRadius: 18,
-  background: "var(--panel)",
-  border: "1px dashed var(--line)",
-  color: "var(--muted)"
-};
