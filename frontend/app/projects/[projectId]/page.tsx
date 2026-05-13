@@ -14,6 +14,7 @@ import {
   deleteSample,
   getCurrentUser,
   getProject,
+  getUserDisplayName,
   isAuthenticated,
   type ProjectDetail,
   type SampleStatus,
@@ -159,7 +160,8 @@ export default function ProjectDetailPage({ params }: { params: { projectId: str
                 className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3"
               >
                 <div>
-                  <p className="text-sm font-medium text-white">{member.email}</p>
+                  <p className="text-sm font-medium text-white">{getUserDisplayName(member)}</p>
+                  <p className="text-xs text-slate-400">{member.email}</p>
                   <p className="soft-text">{member.lab_name || "Lab user"}</p>
                 </div>
                 <span className="rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-biotech-300 ring-1 ring-white/10">

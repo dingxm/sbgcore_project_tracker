@@ -11,13 +11,14 @@ import StatusBadge from "./components/StatusBadge";
 import {
   clearToken,
   createProject,
+  getUserDisplayName,
+  type CreateProjectPayload,
   getCurrentUser,
   getLabUsers,
   getProjects,
   isAuthenticated,
   type Project,
   type ProjectMember,
-  type ProjectStatus,
   type UserProfile
 } from "../lib/api";
 
@@ -46,11 +47,8 @@ export default function DashboardPage() {
     setLoading(true);
     setError("");
     try {
-      const [userData, projectData, memberData] = await Promise.all([
-        getCurrentUser(),
-        getProjects(),
-        getLabUsers()
-      ]);
+      const [userData, projectData] = await Promise.all([getCurrentUser(), getProjects()]);
+      const memberData = userData.role === "admin" ? await getLabUsers() : [];
       setUser(userData);
       setProjects(projectData);
       setMembers(memberData);
@@ -62,12 +60,8 @@ export default function DashboardPage() {
     }
   }
 
-  async function handleCreateProject(payload: {
-    name: string;
-    status: ProjectStatus;
-    memberIds: number[];
-  }) {
-    await createProject(payload.name, payload.status, payload.memberIds);
+  async function handleCreateProject(payload: CreateProjectPayload) {
+    await createProject(payload);
     await loadDashboard();
   }
 
@@ -90,13 +84,13 @@ export default function DashboardPage() {
             Portfolio
           </p>
           <h2 className="mt-3 max-w-2xl text-3xl font-semibold text-white md:text-5xl">
-            Project workflow visibility across the sequencing lifecycle.
+            Track projects from sample intake to data delivery.
           </h2>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">
-            Review active delivery stages, check project ETAs, and move from intake to delivered
-            without leaving the monolith.
+            Monitor project progress, sequencing status, and delivery timelines across your core
+            facility projects.
           </p>
-          {user.role !== "member" ? (
+          {user.role === "admin" ? (
             <div className="mt-6">
               <button type="button" onClick={() => setIsModalOpen(true)} className="primary-button">
                 Create project
@@ -173,7 +167,7 @@ export default function DashboardPage() {
                   key={member.id}
                   className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300"
                 >
-                  {member.email}
+                  {getUserDisplayName(member)}
                 </span>
               ))}
               {project.members.length > 4 ? (

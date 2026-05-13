@@ -10,10 +10,14 @@ export type ProjectStatus =
 
 export type UserProfile = {
   id: number;
+  first_name: string | null;
+  last_name: string | null;
   email: string;
   role: Role;
   lab_id: number | null;
   lab_name: string | null;
+  pi_name?: string | null;
+  institution?: string | null;
 };
 
 export type Sample = {
@@ -26,17 +30,24 @@ export type Sample = {
 
 export type ProjectMember = {
   id: number;
+  first_name: string | null;
+  last_name: string | null;
   email: string;
   role: Role;
   lab_id: number | null;
   lab_name: string | null;
+  pi_name?: string | null;
+  institution?: string | null;
 };
 
 export type Project = {
   id: number;
   name: string;
   lab_id: number;
+  project_type: string | null;
   status: ProjectStatus;
+  eta: string | null;
+  notes: string | null;
   progress: number;
   eta_days: number;
   members: ProjectMember[];
@@ -44,6 +55,35 @@ export type Project = {
 
 export type ProjectDetail = Project & {
   samples: Sample[];
+};
+
+export type CreateProjectPayload = {
+  name: string;
+  labId?: number | null;
+  projectType?: string;
+  status: ProjectStatus;
+  eta?: string;
+  notes?: string;
+  memberIds?: number[];
+};
+
+export type Lab = {
+  id: number;
+  lab_name: string;
+  pi_name: string | null;
+  institution: string | null;
+  is_active: boolean;
+  members: ProjectMember[];
+  projects: Project[];
+};
+
+export type CreateLabPayload = {
+  labName: string;
+  institution: string;
+  piFirstName: string;
+  piLastName: string;
+  piEmail: string;
+  piPassword: string;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -66,6 +106,15 @@ export function clearToken() {
 
 export function isAuthenticated() {
   return Boolean(getToken());
+}
+
+export function getUserDisplayName(user: {
+  first_name?: string | null;
+  last_name?: string | null;
+  email: string;
+}) {
+  const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  return fullName || user.email;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -132,6 +181,54 @@ export async function getLabUsers() {
   return request<ProjectMember[]>("/auth/users");
 }
 
+export async function getLabs() {
+  return request<Lab[]>("/labs");
+}
+
+export async function getLab(labId: number) {
+  return request<Lab>(`/labs/${labId}`);
+}
+
+export async function createLab(payload: CreateLabPayload) {
+  return request<Lab>("/labs", {
+    method: "POST",
+    body: JSON.stringify({
+      lab_name: payload.labName,
+      institution: payload.institution || null,
+      pi_first_name: payload.piFirstName,
+      pi_last_name: payload.piLastName,
+      pi_email: payload.piEmail,
+      pi_password: payload.piPassword
+    })
+  });
+}
+
+export async function archiveLab(labId: number) {
+  return request<Lab>(`/labs/${labId}/archive`, {
+    method: "POST"
+  });
+}
+
+export async function createLabUser(
+  labId: number,
+  firstName: string,
+  lastName: string,
+  email: string,
+  password: string,
+  role: Role
+) {
+  return request<ProjectMember>(`/labs/${labId}/users`, {
+    method: "POST",
+    body: JSON.stringify({
+      first_name: firstName || null,
+      last_name: lastName || null,
+      email,
+      password,
+      role
+    })
+  });
+}
+
 export async function getProjects() {
   return request<Project[]>("/projects");
 }
@@ -140,14 +237,49 @@ export async function getProject(projectId: number) {
   return request<ProjectDetail>(`/projects/${projectId}`);
 }
 
-export async function createProject(
-  name: string,
-  status: ProjectStatus,
-  memberIds: number[]
+export async function createUser(
+  firstName: string,
+  lastName: string,
+  email: string,
+  password: string,
+  role: Role,
+  labId: number | null
 ) {
+  return request<ProjectMember>("/auth/users", {
+    method: "POST",
+    body: JSON.stringify({
+      first_name: firstName || null,
+      last_name: lastName || null,
+      email,
+      password,
+      role,
+      lab_id: labId
+    })
+  });
+}
+
+export async function updateUserAssignment(
+  userId: number,
+  payload: { lab_id?: number | null; role?: Role }
+) {
+  return request<ProjectMember>(`/auth/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function createProject(payload: CreateProjectPayload) {
   return request<Project>("/projects", {
     method: "POST",
-    body: JSON.stringify({ name, status, member_ids: memberIds })
+    body: JSON.stringify({
+      name: payload.name,
+      lab_id: payload.labId ?? null,
+      project_type: payload.projectType || null,
+      status: payload.status,
+      eta: payload.eta || null,
+      notes: payload.notes || null,
+      member_ids: payload.memberIds ?? []
+    })
   });
 }
 
